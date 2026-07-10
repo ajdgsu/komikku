@@ -47,6 +47,7 @@ import exh.md.utils.MdUtil
 import exh.metadata.metadata.MangaDexSearchMetadata
 import exh.source.DelegatedHttpSource
 import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.Response
 import rx.Observable
 import tachiyomi.core.common.util.lang.runAsObservable
@@ -240,6 +241,10 @@ class MangaDex(delegate: HttpSource, val context: Context) :
     override suspend fun getImage(page: Page): Response {
         val call = pageHandler.getImageCall(page)
         return call?.awaitSuccess() ?: super.getImage(page)
+    }
+
+    override fun imageRequestForDataSaver(page: Page): Request {
+        return pageHandler.getImageCall(page)?.request() ?: super.imageRequestForDataSaver(page)
     }
 
     @Deprecated("Use the non-RxJava API instead", replaceWith = ReplaceWith("getImageUrl"))

@@ -297,6 +297,11 @@ abstract class DelegatedHttpSource(val delegate: HttpSource) : HttpSource() {
         return delegate.getImage(page)
     }
 
+    override fun imageRequestForDataSaver(page: Page): Request {
+        ensureDelegateCompatible()
+        return delegate.imageRequestForDataSaver(page)
+    }
+
     /**
      * Returns the url of the provided manga
      *

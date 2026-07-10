@@ -548,6 +548,14 @@ abstract class HttpSource : CatalogueSource {
     }
 
     /**
+     * Builds the image request without executing it. Komikku uses this to preserve source-specific
+     * headers when an image is fetched through a data-saver proxy.
+     */
+    open fun imageRequestForDataSaver(page: Page): Request {
+        return imageRequest(page)
+    }
+
+    /**
      * Assigns the url of the chapter without the scheme and domain. It saves some redundancy from
      * database and the urls could still work after a domain change.
      * Normally it's not needed to override this method.

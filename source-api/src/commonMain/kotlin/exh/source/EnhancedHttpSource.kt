@@ -254,6 +254,8 @@ class EnhancedHttpSource(
      */
     override suspend fun getImage(page: Page) = source().getImage(page)
 
+    override fun imageRequestForDataSaver(page: Page) = source().imageRequestForDataSaver(page)
+
     /**
      * Returns the url of the provided manga
      *
