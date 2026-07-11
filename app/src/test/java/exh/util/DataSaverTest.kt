@@ -2,7 +2,12 @@ package exh.util
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,6 +16,46 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 class DataSaverTest {
+
+    @Test
+    fun `source generated image response bypasses bandwidth hero`() {
+        val png = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47)
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(png.toResponseBody("image/png".toMediaType()))
+                    .build()
+            }
+            .build()
+        val request = Request.Builder()
+            .url("http://tachiyomi-lib-textinterceptor/comments")
+            .build()
+
+        val capture = captureFinalApplicationRequest(client, request)
+
+        assertTrue(capture is ImageRequestCapture.Local)
+        (capture as ImageRequestCapture.Local).response.use { response ->
+            assertEquals("image/png", response.body.contentType().toString())
+            assertTrue(response.body.bytes().contentEquals(png))
+        }
+    }
+
+    @Test
+    fun `network image request is captured for bandwidth hero`() {
+        val request = Request.Builder()
+            .url("https://example.org/image.webp")
+            .header("Referer", "https://example.org/reader")
+            .build()
+
+        val capture = captureFinalApplicationRequest(OkHttpClient(), request)
+
+        assertTrue(capture is ImageRequestCapture.Remote)
+        assertEquals(request, (capture as ImageRequestCapture.Remote).request)
+    }
 
     @Test
     fun `request envelope preserves URL headers and output options`() {

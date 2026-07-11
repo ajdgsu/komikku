@@ -18,6 +18,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
@@ -97,6 +98,11 @@ private data class BandwidthHeroProblem(
 
 private class CapturedRequestException : IOException("Bandwidth Hero request capture complete")
 
+internal sealed interface ImageRequestCapture {
+    data class Remote(val request: Request) : ImageRequestCapture
+    data class Local(val response: Response) : ImageRequestCapture
+}
+
 private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver {
     private val dataSaverServer = preferences.dataSaverServer().get().trimEnd('/')
     private val ignoreJpg = preferences.dataSaverIgnoreJpeg().get()
@@ -111,7 +117,15 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver
         val imageUrl = page.imageUrl ?: return source.getImage(page)
         if (!shouldProxy(imageUrl)) return source.getImage(page)
 
-        val captured = captureFinalApplicationRequest(source, page)
+        val captured = when (
+            val capture = captureFinalApplicationRequest(source.client, source.imageRequestForDataSaver(page))
+        ) {
+            is ImageRequestCapture.Remote -> capture.request
+            is ImageRequestCapture.Local -> {
+                xLogD("Bandwidth Hero bypass: source client produced a local response for url=$imageUrl")
+                return capture.response
+            }
+        }
         if (captured.method != "GET" || captured.body != null) {
             xLogD("Bandwidth Hero bypass: method=${captured.method}, hasBody=${captured.body != null}, url=${captured.url}")
             return source.getImage(page)
@@ -175,22 +189,6 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver
         return true
     }
 
-    private fun captureFinalApplicationRequest(source: HttpSource, page: Page): Request {
-        var captured: Request? = null
-        val captureClient = source.client.newBuilder()
-            .addInterceptor { chain ->
-                captured = chain.request()
-                throw CapturedRequestException()
-            }
-            .build()
-        try {
-            captureClient.newCall(source.imageRequestForDataSaver(page)).execute().close()
-        } catch (e: IOException) {
-            if (captured == null) throw e
-        }
-        return checkNotNull(captured) { "Source client did not produce an image request" }
-    }
-
     private fun formatHeaders(headers: List<BandwidthHeroHeader>): String = headers.joinToString("\n") {
         "> ${it.name}: ${it.value}"
     }
@@ -198,6 +196,22 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver
     companion object {
         private const val MAX_PROBLEM_BYTES = 64L * 1024L
         private val bandwidthHeroJson = Json { encodeDefaults = true }
+    }
+}
+
+internal fun captureFinalApplicationRequest(client: OkHttpClient, request: Request): ImageRequestCapture {
+    var captured: Request? = null
+    val captureClient = client.newBuilder()
+        .addInterceptor { chain ->
+            captured = chain.request()
+            throw CapturedRequestException()
+        }
+        .build()
+    return try {
+        ImageRequestCapture.Local(captureClient.newCall(request).execute())
+    } catch (e: IOException) {
+        val finalRequest = captured ?: throw e
+        ImageRequestCapture.Remote(finalRequest)
     }
 }
 
