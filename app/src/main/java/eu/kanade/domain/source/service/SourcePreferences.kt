@@ -120,8 +120,6 @@ class SourcePreferences(
 
     fun dataSaverColorBW() = preferenceStore.getBoolean("data_saver_color_bw", false)
 
-    fun dataSaverExcludedSources() = preferenceStore.getStringSet("data_saver_excluded", emptySet())
-
     fun dataSaverDownloader() = preferenceStore.getBoolean("data_saver_downloader", true)
 
     enum class DataSaver {

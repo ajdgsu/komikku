@@ -388,7 +388,7 @@ class Downloader(
             }
 
             val dataSaver = if (sourcePreferences.dataSaverDownloader().get()) {
-                DataSaver(download.source, sourcePreferences)
+                DataSaver(sourcePreferences)
             } else {
                 DataSaver.NoOp
             }

@@ -14147,7 +14147,6 @@ Leu/kanade/domain/source/interactor/GetSourcesWithFavoriteCount;
 Leu/kanade/domain/source/interactor/RenameSourceCategory;
 Leu/kanade/domain/source/interactor/SetMigrateSorting;
 Leu/kanade/domain/source/interactor/SetSourceCategories;
-Leu/kanade/domain/source/interactor/ToggleExcludeFromDataSaver;
 Leu/kanade/domain/source/interactor/ToggleLanguage;
 Leu/kanade/domain/source/interactor/ToggleSource;
 Leu/kanade/domain/source/interactor/ToggleSourcePin;

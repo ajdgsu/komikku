@@ -8,7 +8,6 @@ import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.await
 import eu.kanade.tachiyomi.network.jsonMime
 import eu.kanade.tachiyomi.network.newCachelessCallWithProgress
-import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import exh.log.xLogD
@@ -51,11 +50,8 @@ interface DataSaver {
     }
 }
 
-fun DataSaver(source: Source, preferences: SourcePreferences): DataSaver {
+fun DataSaver(preferences: SourcePreferences): DataSaver {
     val dataSaver = preferences.dataSaver().get()
-    if (dataSaver != NONE && source.id.toString() in preferences.dataSaverExcludedSources().get()) {
-        return DataSaver.NoOp
-    }
     return when (dataSaver) {
         NONE -> DataSaver.NoOp
         BANDWIDTH_HERO -> BandwidthHeroDataSaver(preferences)

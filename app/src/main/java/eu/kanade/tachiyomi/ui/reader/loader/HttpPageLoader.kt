@@ -55,7 +55,7 @@ internal class HttpPageLoader(
     private val preloadSize = /* SY --> */ readerPreferences.preloadSize().get() // SY <--
 
     // SY -->
-    private val dataSaver = DataSaver(source, sourcePreferences)
+    private val dataSaver = DataSaver(sourcePreferences)
     // SY <--
 
     init {
