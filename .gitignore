@@ -4,6 +4,9 @@
 .kotlin
 build
 
+# Tooling indexes
+.codegraph/
+
 # IDE files
 *.iml
 .idea/*
