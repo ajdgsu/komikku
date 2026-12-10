@@ -109,7 +109,7 @@ abstract class SyncService(
         }
 
         fun mangaCompositeKey(manga: BackupManga): String {
-            return "${manga.source}|${manga.url}|${manga.title.lowercase().trim()}|${manga.author?.lowercase()?.trim()}"
+            return "${manga.source}|${manga.url}"
         }
 
         // Create maps using composite keys
@@ -120,14 +120,12 @@ abstract class SyncService(
         val remoteCategoriesMapByOrder = remoteCategories.associateBy { it.order }
         val mergedCategoriesMapByName = mergedCategories.associateBy { it.name }
 
-        fun updateCategories(theManga: BackupManga, theMap: Map<Long, BackupCategory>): BackupManga {
-            return theManga.copy(
-                categories = theManga.categories.mapNotNull {
-                    theMap[it]?.let { category ->
-                        mergedCategoriesMapByName[category.name]?.order
-                    }
-                },
-            )
+        fun updateCategories(theManga: BackupManga, theMap: Map<Long, BackupCategory>) {
+            theManga.categories = theManga.categories.mapNotNull {
+                theMap[it]?.let { category ->
+                    mergedCategoriesMapByName[category.name]?.order
+                }
+            }
         }
 
         logcat(LogPriority.DEBUG, logTag) {
@@ -140,27 +138,52 @@ abstract class SyncService(
 
             // New version comparison logic
             when {
-                local != null && remote == null -> updateCategories(local, localCategoriesMapByOrder)
-                local == null && remote != null -> updateCategories(remote, remoteCategoriesMapByOrder)
+                local != null && remote == null -> {
+                    updateCategories(local, localCategoriesMapByOrder)
+                    local
+                }
+                local == null && remote != null -> {
+                    updateCategories(remote, remoteCategoriesMapByOrder)
+                    remote
+                }
                 local != null && remote != null -> {
                     // Compare versions to decide which manga to keep
-                    if (local.version >= remote.version) {
+                    /* KMK --> */ val merged = /* KMK <-- */ if (local.version >= remote.version) {
                         logcat(LogPriority.DEBUG, logTag) {
                             "Keeping local version of ${local.title} with merged chapters."
                         }
-                        updateCategories(
-                            local.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
-                            localCategoriesMapByOrder,
-                        )
+                        local.chapters = mergeChapters(local.chapters, remote.chapters)
+                        updateCategories(local, localCategoriesMapByOrder)
+                        local
                     } else {
                         logcat(LogPriority.DEBUG, logTag) {
                             "Keeping remote version of ${remote.title} with merged chapters."
                         }
-                        updateCategories(
-                            remote.copy(chapters = mergeChapters(local.chapters, remote.chapters)),
-                            remoteCategoriesMapByOrder,
-                        )
+                        remote.chapters = mergeChapters(local.chapters, remote.chapters)
+                        updateCategories(remote, remoteCategoriesMapByOrder)
+                        remote
                     }
+                    // KMK -->
+                    // A library update bumps the version of an entry without touching its library state, so the
+                    // version alone can undo an add or a removal made later on the other device. Take the
+                    // library state from the side that changed it last.
+                    val (other, otherCategoriesMap) = if (merged === local) {
+                        remote to remoteCategoriesMapByOrder
+                    } else {
+                        local to localCategoriesMapByOrder
+                    }
+                    if ((other.favoriteModifiedAt ?: 0L) > (merged.favoriteModifiedAt ?: 0L)) {
+                        logcat(LogPriority.DEBUG, logTag) {
+                            "Taking the library state of ${merged.title} from the side that changed it last."
+                        }
+                        merged.favorite = other.favorite
+                        merged.favoriteModifiedAt = other.favoriteModifiedAt
+                        merged.dateAdded = other.dateAdded
+                        updateCategories(other, otherCategoriesMap)
+                        merged.categories = other.categories
+                    }
+                    merged
+                    // KMK <--
                 }
                 else -> null // No manga found for key
             }
@@ -201,7 +224,7 @@ abstract class SyncService(
         val logTag = "MergeChapters"
 
         fun chapterCompositeKey(chapter: BackupChapter): String {
-            return "${chapter.url}|${chapter.name}|${chapter.chapterNumber}"
+            return chapter.url
         }
 
         val localChapterMap = localChapters.associateBy { chapterCompositeKey(it) }
@@ -235,10 +258,9 @@ abstract class SyncService(
                     val chosenChapter = if (localChapter.version >= remoteChapter.version) {
                         // If there mare more chapter on remote, local sourceOrder will need to be updated to maintain correct source order.
                         if (localChapters.size < remoteChapters.size) {
-                            localChapter.copy(sourceOrder = remoteChapter.sourceOrder)
-                        } else {
-                            localChapter
+                            localChapter.sourceOrder = remoteChapter.sourceOrder
                         }
+                        localChapter
                     } else {
                         remoteChapter
                     }

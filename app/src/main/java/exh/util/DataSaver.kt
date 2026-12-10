@@ -21,7 +21,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
-import tachiyomi.core.common.preference.Preference
 import java.io.IOException
 import java.util.UUID
 
@@ -51,7 +50,7 @@ interface DataSaver {
 }
 
 fun DataSaver(preferences: SourcePreferences): DataSaver {
-    val dataSaver = preferences.dataSaver().get()
+    val dataSaver = preferences.dataSaver.get()
     return when (dataSaver) {
         NONE -> DataSaver.NoOp
         BANDWIDTH_HERO -> BandwidthHeroDataSaver(preferences)
@@ -100,12 +99,12 @@ internal sealed interface ImageRequestCapture {
 }
 
 private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver {
-    private val dataSaverServer = preferences.dataSaverServer().get().trimEnd('/')
-    private val ignoreJpg = preferences.dataSaverIgnoreJpeg().get()
-    private val ignoreGif = preferences.dataSaverIgnoreGif().get()
-    private val jpeg = preferences.dataSaverImageFormatJpeg().get()
-    private val quality = preferences.dataSaverImageQuality().get()
-    private val grayscale = preferences.dataSaverColorBW().get()
+    private val dataSaverServer = preferences.dataSaverServer.get().trimEnd('/')
+    private val ignoreJpg = preferences.dataSaverIgnoreJpeg.get()
+    private val ignoreGif = preferences.dataSaverIgnoreGif.get()
+    private val jpeg = preferences.dataSaverImageFormatJpeg.get()
+    private val quality = preferences.dataSaverImageQuality.get()
+    private val grayscale = preferences.dataSaverColorBW.get()
 
     override fun compress(imageUrl: String): String = imageUrl
 
@@ -234,10 +233,10 @@ private fun parseCookiePairs(value: String): List<Pair<String, String>> = value.
 }
 
 private class WsrvNlDataSaver(preferences: SourcePreferences) : DataSaver {
-    private val ignoreJpg = preferences.dataSaverIgnoreJpeg().get()
-    private val ignoreGif = preferences.dataSaverIgnoreGif().get()
-    private val format = preferences.dataSaverImageFormatJpeg().get()
-    private val quality = preferences.dataSaverImageQuality().get()
+    private val ignoreJpg = preferences.dataSaverIgnoreJpeg.get()
+    private val ignoreGif = preferences.dataSaverIgnoreGif.get()
+    private val format = preferences.dataSaverImageFormatJpeg.get()
+    private val quality = preferences.dataSaverImageQuality.get()
 
     override fun compress(imageUrl: String): String {
         return when {
