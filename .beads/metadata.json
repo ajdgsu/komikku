@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "komikku",
+  "project_id": "0c7a7d54-1b56-4b74-a9f3-41d16e9e6587"
+}
