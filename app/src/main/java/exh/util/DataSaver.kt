@@ -129,7 +129,8 @@ private class BandwidthHeroDataSaver(preferences: SourcePreferences) : DataSaver
         val requestId = UUID.randomUUID().toString()
         val loadedCookies = try {
             source.client.cookieJar.loadForRequest(captured.url).map { it.name to it.value }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            xLogE("Bandwidth Hero: cookie jar load failed for url=${captured.url}", e)
             emptyList()
         }
         val sourceHeaders = mergeBandwidthHeroCookies(captured, loadedCookies)
